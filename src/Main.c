@@ -1,6 +1,9 @@
 #include "/home/codeleaded/System/Static/Library/WindowEngine.h"
-#include "/home/codeleaded/System/Static/Library/Raytracing.h"
 #include "/home/codeleaded/System/Static/Library/Random.h"
+
+#define RAYTRACING_SHADOW
+#define RAYTRACING_BOUNCE
+#include "/home/codeleaded/System/Static/Library/Raytracing.h"
 
 int Menu = 0;
 float Speed = 10.0f;
@@ -51,6 +54,7 @@ void Setup(AlxWindow* w){
             .fn_hit = (char(*)(const struct Raytracing_Object* const,Raytracing_Hit* const,const float,const Vec3D,const Vec3D))Raytracing_Sphere_Hit,
             .col = LIGHT_YELLOW,
             .light = 1.0f,
+            .bounces = 0ULL,
             .rs = Raytracing_Sphere_New(
                 Vec3D_New(0.0f,0.0f,0.0f),
                 10.0f
@@ -64,6 +68,7 @@ void Setup(AlxWindow* w){
             .fn_hit = (char(*)(const struct Raytracing_Object* const,Raytracing_Hit* const,const float,const Vec3D,const Vec3D))Raytracing_Plane_Hit,
             .col = GREEN,
             .light = 0.0f,
+            .bounces = 0ULL,
             .rp = Raytracing_Plane_New(
                 Vec3D_New(0.0f,-5.0f,0.0f),
                 Vec3D_New(0.0f,1.0f,0.0f)
@@ -77,6 +82,7 @@ void Setup(AlxWindow* w){
             .fn_hit = (char(*)(const struct Raytracing_Object* const,Raytracing_Hit* const,const float,const Vec3D,const Vec3D))Raytracing_AABox_Hit,
             .col = BLUE,
             .light = 0.0f,
+            .bounces = 0ULL,
             .raab = Raytracing_AABox_New(
                 Vec3D_New(0.0f,2.0f,-4.0f),
                 Vec3D_New(1.0f,1.0f,2.0f)
@@ -89,6 +95,7 @@ void Setup(AlxWindow* w){
             .fn_hit = (char(*)(const struct Raytracing_Object* const,Raytracing_Hit* const,const float,const Vec3D,const Vec3D))Raytracing_Disk_Hit,
             .col = RED,
             .light = 0.0f,
+            .bounces = 0ULL,
             .rd = Raytracing_Disk_New(
                 Vec3D_New(2.0f,2.0f,-4.0f),
                 Vec3D_New(0.0f,1.0f,0.0f),
@@ -102,6 +109,7 @@ void Setup(AlxWindow* w){
             .fn_hit = (char(*)(const struct Raytracing_Object* const,Raytracing_Hit* const,const float,const Vec3D,const Vec3D))Raytracing_Cylinder_Hit,
             .col = ORANGE,
             .light = 0.0f,
+            .bounces = 0ULL,
             .rc = Raytracing_Cylinder_New(
                 Vec3D_New(8.0f,2.0f,-4.0f),
                 1.0f
@@ -114,6 +122,7 @@ void Setup(AlxWindow* w){
             .fn_hit = (char(*)(const struct Raytracing_Object* const,Raytracing_Hit* const,const float,const Vec3D,const Vec3D))Raytracing_Cone_Hit,
             .col = BROWN,
             .light = 0.0f,
+            .bounces = 0ULL,
             .rcn = Raytracing_Cone_New(
                 Vec3D_New(4.0f,4.0f,-4.0f),
                 1.0f,
@@ -122,7 +131,6 @@ void Setup(AlxWindow* w){
         }
     );
 
-    
     for(int i = 0;i<5;i++){
         for(int j = 0;j<5;j++){
             Raytracing_Add(
@@ -136,6 +144,7 @@ void Setup(AlxWindow* w){
                             )
                     ],
                     .light = 0.0f,
+                    .bounces = 1ULL,
                     .rs = Raytracing_Sphere_New(
                         Vec3D_New(j * 2.0f,i * 2.0f,3.0f),
                         1.0f
@@ -144,54 +153,6 @@ void Setup(AlxWindow* w){
             );
         }
     }
-
-    /*
-    for(int i = 0;i<5;i++){
-        for(int j = 0;j<5;j++){
-            const int v = i + j % 2;
-            
-            Raytracing_Object ro = {
-                .fn_hit = (
-                    v == 0 ? (char(*)(const struct Raytracing_Object* const,Raytracing_Hit* const,const float,const Vec3D,const Vec3D))Raytracing_Sphere_Hit : (
-                    v == 1 ? (char(*)(const struct Raytracing_Object* const,Raytracing_Hit* const,const float,const Vec3D,const Vec3D))Raytracing_AABox_Hit : (
-                    v == 2 ? (char(*)(const struct Raytracing_Object* const,Raytracing_Hit* const,const float,const Vec3D,const Vec3D))Raytracing_Plane_Hit : (
-                             (char(*)(const struct Raytracing_Object* const,Raytracing_Hit* const,const float,const Vec3D,const Vec3D))Raytracing_Disk_Hit
-                )))),
-                .col = colors[
-                        Random_u32_MinMax(
-                            0U,
-                            sizeof(colors) / sizeof(*colors)
-                        )
-                ],
-                .light = 0.0f,
-                
-            };
-
-            if(v == 0)
-                ro.rs = Raytracing_Sphere_New(
-                    Vec3D_New(j * 2.0f,i * 2.0f,3.0f),
-                    1.0f
-                );
-            else if(v == 1)
-               ro.raab = Raytracing_AABox_New(
-                    Vec3D_New(j * 2.0f,i * 2.0f,3.0f),
-                    Vec3D_New(1.0f,1.0f,2.0f)
-                );
-            else if(v == 2)
-                ro.rp = Raytracing_Plane_New(
-                    Vec3D_New(j * 2.0f,i * 2.0f,3.0f),
-                    Vec3D_New(0.0f,0.0f,-1.0f)
-                );
-            else
-                ro.rd = Raytracing_Disk_New(
-                    Vec3D_New(j * 2.0f,i * 2.0f,3.0f),
-                    Vec3D_New(1.0f,1.0f,0.0f)
-                );
-
-            Raytracing_Add(&rt,ro);
-        }
-    }
-    */
 }
 void Update(AlxWindow* w){
     if(Menu==1){
@@ -203,7 +164,7 @@ void Update(AlxWindow* w){
     if(Stroke(ALX_MOUSE_L).DOWN){
         const float range = 100.0f;
         const Vec3D dir = Vec3D_Mul(rt.cam.ld,range);
-        const Raytracing_Hit rh = Raytracing_Cast_S(&rt,1U,0.0f,rt.cam.p,dir);
+        const Raytracing_Hit rh = Raytracing_Cast_S(&rt,0ULL,0.0f,1U,0.0f,rt.cam.p,dir);
         
         if(rh.t < range){
             rt.pl_p = rh.pos;
